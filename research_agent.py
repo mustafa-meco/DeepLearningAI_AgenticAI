@@ -10,6 +10,8 @@ load_dotenv()
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
 NEBIUS_BASE_URL = os.getenv("NEBIUS_BASE_URL", "https://api.studio.nebius.ai/v1/")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.1:8b")
 
 if not NEBIUS_API_KEY:
     raise ValueError("NEBIUS_API_KEY not found in .env")
@@ -22,6 +24,12 @@ client = OpenAI(
     api_key=NEBIUS_API_KEY,
 )
 
+# Initialize OpenAI client for Ollama (Backup)
+ollama_client = OpenAI(
+    base_url=OLLAMA_BASE_URL,
+    api_key="ollama", # Required but ignored by Ollama
+)
+
 # Initialize Tavily client
 tavily_client = TavilyClient(api_key=TAVILY_API_KEY)
 
@@ -32,8 +40,9 @@ MODEL_NAME = "meta-llama/Llama-3.3-70B-Instruct"
 
 def call_llm(prompt, system_prompt="You are a helpful research assistant."):
     """
-    Wraps the Nebius (OpenAI-compatible) API call.
+    Wraps the Nebius (OpenAI-compatible) API call with a fallback to Ollama.
     """
+    # 1. Try Nebius
     try:
         response = client.chat.completions.create(
             model=MODEL_NAME,
@@ -45,8 +54,23 @@ def call_llm(prompt, system_prompt="You are a helpful research assistant."):
         )
         return response.choices[0].message.content
     except Exception as e:
-        print(f"Error calling LLM: {e}")
-        return ""
+        print(f"\n[WARNING] Nebius API failed: {e}")
+        print(f"[INFO] Switching to local Ollama backup ({OLLAMA_MODEL})...")
+        
+        # 2. Fallback to Ollama
+        try:
+            response = ollama_client.chat.completions.create(
+                model=OLLAMA_MODEL,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.7,
+            )
+            return response.choices[0].message.content
+        except Exception as e2:
+            print(f"[ERROR] Ollama backup also failed: {e2}")
+            return ""
 
 def web_search_tool(query):
     """

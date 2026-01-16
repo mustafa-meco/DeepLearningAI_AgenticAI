@@ -33,7 +33,21 @@ This project implements an autonomous research agent using **Nebius AI** (provid
     NEBIUS_API_KEY=your_nebius_api_key_here
     TAVILY_API_KEY=your_tavily_api_key_here
     NEBIUS_BASE_URL=https://api.studio.nebius.ai/v1/
+    
+    # Optional: Ollama Fallback Configuration
+    OLLAMA_BASE_URL=http://localhost:11434/v1
+    OLLAMA_MODEL=llama3.1:8b
     ```
+
+## Ollama Fallback
+
+This agent supports a local logic fallback using [Ollama](https://ollama.com/). If the Nebius API fails, the agent will automatically try to use your local Ollama instance.
+
+**Setup Ollama:**
+1. Install Ollama.
+2. Pull the model: `ollama pull llama3.1:8b` (or `llama3.2:3b`).
+3. specificy the model in your `.env` file via `OLLAMA_MODEL`.
+4. Run Ollama: `ollama serve`.
 
 ## Usage
 
