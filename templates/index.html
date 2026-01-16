@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card animate-fade-in">
+    <h1>Start New Research</h1>
+    <p>Enter a topic below to generate a comprehensive research report using AI agents.</p>
+
+    <form action="/research" method="POST" id="researchForm">
+        <div class="form-group">
+            <label for="topic">Research Topic</label>
+            <input type="text" id="topic" name="topic" required placeholder="e.g. The future of solid state batteries"
+                autocomplete="off">
+        </div>
+
+        <div id="status-area" style="display: none;">
+            <div class="logs" id="logs"></div>
+            <p style="text-align: center; color: var(--accent-color);">Research in progress... Please do not refresh.
+            </p>
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">
+            Start Research
+        </button>
+    </form>
+</div>
+
+<script>
+    const form = document.getElementById('researchForm');
+    const btn = document.getElementById('submitBtn');
+    const statusArea = document.getElementById('status-area');
+    const logs = document.getElementById('logs');
+
+    form.onsubmit = function () {
+        if (!form.checkValidity()) return;
+
+        // We will let the form submit normally, but if we wanted to stream logs we'd need JS.
+        // For the "Small Web App" requirement, a simple synchronous wait is risky for long tasks (timeouts).
+        // However, standard Flask usage for long tasks usually implies Celery or similar. 
+        // Given constraints, we'll try standard POST. If the user wants logs, we might need a streaming response.
+
+        btn.innerHTML = '<span class="spinner"></span> Processing...';
+        btn.disabled = true;
+        statusArea.style.display = 'block';
+        logs.innerHTML = "Initializing agent...\nStarting process...";
+    };
+</script>
+{% endblock %}

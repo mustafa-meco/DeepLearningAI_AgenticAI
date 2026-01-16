@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card animate-fade-in">
+    <h1>Configuration</h1>
+    <p>Configure your LLM and Tools to power the research agent.</p>
+
+    <form action="/settings" method="POST">
+        <div class="form-group">
+            <label for="nebius_api_key">LLM API Key (Nebius/OpenAI/Compatible)</label>
+            <input type="password" id="nebius_api_key" name="nebius_api_key"
+                value="{{ session.get('nebius_api_key', '') }}" required placeholder="sk-...">
+        </div>
+
+        <div class="form-group">
+            <label for="nebius_base_url">LLM Base URL</label>
+            <input type="text" id="nebius_base_url" name="nebius_base_url"
+                value="{{ session.get('nebius_base_url', 'https://api.studio.nebius.ai/v1/') }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="model_name">Model Name</label>
+            <div style="display: flex; gap: 0.5rem;">
+                <div style="flex-grow: 1;">
+                    <input type="text" id="model_name_input" name="model_name"
+                        value="{{ session.get('model_name', 'meta-llama/Llama-3.3-70B-Instruct') }}" required
+                        placeholder="e.g. gpt-4, meta-llama/...">
+                    <select id="model_name_select"
+                        style="display: none; width: 100%; padding: 0.875rem; background: #020617; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary);">
+                        <option value="" disabled selected>Select a model...</option>
+                    </select>
+                </div>
+                <button type="button" id="fetchModelsBtn" class="btn btn-secondary" style="white-space: nowrap;">Fetch
+                    Models</button>
+            </div>
+            <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">Click "Fetch Models" to
+                load available models from the provider.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="tavily_api_key">Tavily API Key</label>
+            <input type="password" id="tavily_api_key" name="tavily_api_key"
+                value="{{ session.get('tavily_api_key', '') }}" required placeholder="tvly-...">
+        </div>
+
+        <button type="submit" class="btn">Save Settings</button>
+    </form>
+</div>
+
+<script>
+    const fetchBtn = document.getElementById('fetchModelsBtn');
+    const apiKeyInput = document.getElementById('nebius_api_key');
+    const baseUrlInput = document.getElementById('nebius_base_url');
+    const modelInput = document.getElementById('model_name_input');
+    const modelSelect = document.getElementById('model_name_select');
+
+    // Handle Fetch
+    fetchBtn.onclick = async () => {
+        const apiKey = apiKeyInput.value;
+        const baseUrl = baseUrlInput.value;
+
+        if (!apiKey || !baseUrl) {
+            alert('Please enter API Key and Base URL first.');
+            return;
+        }
+
+        fetchBtn.disabled = true;
+        fetchBtn.textContent = 'Loading...';
+
+        try {
+            const res = await fetch('/api/models', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ api_key: apiKey, base_url: baseUrl })
+            });
+
+            const data = await res.json();
+
+            if (data.error) {
+                alert('Error fetching models: ' + data.error);
+                return;
+            }
+
+            if (data.models && data.models.length > 0) {
+                // Clear and populate select
+                modelSelect.innerHTML = '<option value="" disabled>Select a model...</option>';
+                data.models.forEach(model => {
+                    const opt = document.createElement('option');
+                    opt.value = model;
+                    opt.textContent = model;
+                    if (model === modelInput.value) opt.selected = true;
+                    modelSelect.appendChild(opt);
+                });
+
+                // Show select, hide input
+                modelInput.style.display = 'none';
+                modelSelect.style.display = 'block';
+
+                // Sync select change to input (which is hidden but used for form submission if we don't change name)
+                // Actually, if we hide input, we should update its value or use the select's name.
+                // Simpler: keep input name="model_name", update its value when select changes.
+                modelSelect.onchange = () => {
+                    modelInput.value = modelSelect.value;
+                };
+            } else {
+                alert('No models found.');
+            }
+
+        } catch (e) {
+            alert('Error: ' + e.message);
+        } finally {
+            fetchBtn.disabled = false;
+            fetchBtn.textContent = 'Fetch Models';
+        }
+    };
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card animate-fade-in">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>Research Result</h1>
+        <div>
+            <a href="/download/{{ report_id }}" class="btn">Download .MD</a>
+            <a href="/" class="btn btn-secondary" style="margin-left: 1rem;">New Search</a>
+        </div>
+    </div>
+
+    <div class="markdown-content">
+        {{ content | safe }}
+    </div>
+</div>
+{% endblock %}
